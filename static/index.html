@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SISTec GN NavSphere — Campus Map, Hostel &amp; Dijkstra Navigation</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- Warning if opened directly via file:// instead of backend server -->
+  <div id="file-protocol-warning" class="protocol-banner hidden">
+    <strong>Backend Server Required:</strong> Please run <code>python app.py</code> (or double-click <code>start.bat</code>) and open
+    <a href="http://localhost:8000">http://localhost:8000</a> for full SQLite database, login, registration, and Dijkstra API connectivity.
+  </div>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ==================== AUTHENTICATION PORTAL ==================== -->
+  <section id="auth-view" class="auth-shell">
+    <div class="auth-backdrop"></div>
+    <div class="auth-container">
+      <!-- Left Campus Showcase -->
+      <div class="auth-hero">
+        <div class="brand-header">
+          <div class="sistec-crest" aria-hidden="true">
+            <svg viewBox="0 0 64 72" width="48" height="54">
+              <path d="M6 6h52v34c0 16-26 26-26 26S6 56 6 40V6z" fill="#0f2a56" stroke="#eab308" stroke-width="3"/>
+              <rect x="11" y="11" width="42" height="13" rx="2" fill="#ffffff"/>
+              <text x="32" y="21" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f2a56" font-family="sans-serif">SISTec</text>
+              <path d="M18 44c6-5 22-5 28 0v4c-6-4-22-4-28 0z" fill="#eab308"/>
+              <path d="M32 28c-4 5-4 10 0 13 4-3 4-8 0-13z" fill="#f97316"/>
+            </svg>
+          </div>
+          <div>
+            <span class="badge-motto">Learn &bull; Innovate &bull; Excel</span>
+            <h1>Sagar Institute of Science &amp; Technology (SISTec GN)</h1>
+            <p class="subtitle">Gandhi Nagar, Bhopal, Madhya Pradesh &mdash; Smart Campus NavSphere</p>
+          </div>
+        </div>
+
+        <div class="hero-copy">
+          <h2>Navigate Every Classroom, Faculty Cabin, Hostel &amp; Mess</h2>
+          <p>
+            Interactive multi-floor campus map modeled on SISTec GN layout, complete Girls &amp; Boys Hostel
+            directory (110+ rooms), real-time database search, and step-by-step shortest paths powered by
+            <strong>Dijkstra&apos;s Algorithm</strong>.
+          </p>
+        </div>
+
+        <div class="auth-live-stats" id="auth-live-stats">
+          <div class="stat-chip"><strong id="stat-auth-locs">67+</strong><span>Mapped Rooms &amp; Cabins</span></div>
+          <div class="stat-chip"><strong id="stat-auth-hostels">110</strong><span>Boys &amp; Girls Hostel Rooms</span></div>
+          <div class="stat-chip"><strong id="stat-auth-faculty">20</strong><span>Faculty &amp; HOD Cabins</span></div>
+          <div class="stat-chip"><strong id="stat-auth-members">3+</strong><span>Registered DB Members</span></div>
+        </div>
+
+        <div class="demo-box">
+          <div class="demo-title">
+            <span class="dot-live"></span> Live SQLite Backend &amp; Quick Demo Sign-In
+          </div>
+          <div class="demo-buttons">
+            <button type="button" class="btn btn-outline-light btn-sm demo-fill-btn" data-id="student@sistecgn.ac.in" data-pw="Sistec@123">
+              Student Demo
+            </button>
+            <button type="button" class="btn btn-outline-light btn-sm demo-fill-btn" data-id="faculty@sistecgn.ac.in" data-pw="Faculty@123">
+              Faculty Demo
+            </button>
+            <button type="button" class="btn btn-outline-light btn-sm demo-fill-btn" data-id="admin@sistecgn.ac.in" data-pw="Admin@123">
+              Admin Demo
+            </button>
+          </div>
+          <small class="demo-note">Or register yourself / a new campus member right now on the Registration tab.</small>
+        </div>
+      </div>
+
+      <!-- Right Login & Registration Card -->
+      <div class="auth-card">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="auth-tab active" data-auth-tab="login" role="tab" aria-selected="true">
+            Login Panel
+          </button>
+          <button type="button" class="auth-tab" data-auth-tab="register" role="tab" aria-selected="false">
+            Registration Panel
+          </button>
+        </div>
+
+        <!-- LOGIN PANEL -->
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="form-head">
+            <h3>Welcome Back to NavSphere</h3>
+            <p>Sign in with your SISTec GN Email or Enrollment / Employee ID.</p>
+          </div>
+
+          <div id="login-error" class="form-alert hidden" role="alert"></div>
+
+          <div class="field-group">
+            <label for="login-identifier">Email Address or Enrollment / Employee ID <span class="req">*</span></label>
+            <input
+              type="text"
+              id="login-identifier"
+              name="identifier"
+              placeholder="e.g. student@sistecgn.ac.in or 0187CS231045"
+              autocomplete="username"
+              required
+            />
+            <span class="field-err" id="err-login-identifier"></span>
+          </div>
+
+          <div class="field-group">
+            <label for="login-password">Password <span class="req">*</span></label>
+            <div class="password-wrap">
+              <input
+                type="password"
+                id="login-password"
+                name="password"
+                placeholder="Enter your password"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                type="button"
+                class="pw-toggle-btn"
+                data-toggle-pw="login-password"
+                aria-label="Show password"
+                title="Show / Hide Password"
+              >
+                <span class="eye-icon"></span>
+                <span class="pw-toggle-label">Show</span>
+              </button>
+            </div>
+            <span class="field-err" id="err-login-password"></span>
+          </div>
+
+          <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">
+            Sign In to Campus Portal
+          </button>
+
+          <p class="auth-switch-hint">
+            New to SISTec GN NavSphere?
+            <button type="button" class="link-btn" data-switch-auth="register">Create your account &rarr;</button>
+          </p>
+        </form>
+
+        <!-- REGISTRATION PANEL -->
+        <form id="register-form" class="auth-form hidden" novalidate>
+          <div class="form-head">
+            <h3>New Member Registration</h3>
+            <p>All fields are strictly required &mdash; empty registration is blocked.</p>
+          </div>
+
+          <div id="register-error" class="form-alert hidden" role="alert"></div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="reg-name">Full Name <span class="req">*</span></label>
+              <input type="text" id="reg-name" name="full_name" placeholder="e.g. Aarav Sharma" required />
+              <span class="field-err" id="err-reg-name"></span>
+            </div>
+
+            <div class="field-group">
+              <label for="reg-college-id">Enrollment / Employee ID <span class="req">*</span></label>
+              <input type="text" id="reg-college-id" name="college_id" placeholder="e.g. 0187CS241001" required />
+              <span class="field-err" id="err-reg-college-id"></span>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="reg-email">Email Address <span class="req">*</span></label>
+              <input type="email" id="reg-email" name="email" placeholder="name@sistecgn.ac.in" required />
+              <span class="field-err" id="err-reg-email"></span>
+            </div>
+
+            <div class="field-group">
+              <label for="reg-phone">Mobile Number (10 digits) <span class="req">*</span></label>
+              <input type="tel" id="reg-phone" name="phone" placeholder="9876543210" maxlength="14" required />
+              <span class="field-err" id="err-reg-phone"></span>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="reg-role">Campus Role <span class="req">*</span></label>
+              <select id="reg-role" name="role" required>
+                <option value="">-- Select Role --</option>
+                <option value="Student">Student</option>
+                <option value="Faculty">Faculty</option>
+                <option value="Staff">Staff</option>
+                <option value="Visitor">Visitor / Guest</option>
+              </select>
+              <span class="field-err" id="err-reg-role"></span>
+            </div>
+
+            <div class="field-group">
+              <label for="reg-dept">Department / Wing <span class="req">*</span></label>
+              <select id="reg-dept" name="department" required>
+                <option value="">-- Select Department --</option>
+                <option value="CSE">Computer Science &amp; Engg (CSE)</option>
+                <option value="CSE-AIML">CSE (AI &amp; Machine Learning)</option>
+                <option value="CSE-DS">CSE (Data Science)</option>
+                <option value="ECE">Electronics &amp; Comm. (ECE)</option>
+                <option value="ME">Mechanical Engineering (ME)</option>
+                <option value="CE">Civil Engineering (CE)</option>
+                <option value="Administration">Administration</option>
+                <option value="Hostel/Mess">Hostel &amp; Mess</option>
+                <option value="Visitor">Campus Visitor</option>
+              </select>
+              <span class="field-err" id="err-reg-dept"></span>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="field-group">
+              <label for="reg-password">Password (min 6 chars) <span class="req">*</span></label>
+              <div class="password-wrap">
+                <input
+                  type="password"
+                  id="reg-password"
+                  name="password"
+                  placeholder="Create password"
+                  autocomplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="pw-toggle-btn"
+                  data-toggle-pw="reg-password"
+                  aria-label="Show password"
+                  title="Show / Hide Password"
+                >
+                  <span class="eye-icon"></span>
+                  <span class="pw-toggle-label">Show</span>
+                </button>
+              </div>
+              <div class="pw-strength-bar"><span id="reg-pw-strength"></span></div>
+              <span class="field-err" id="err-reg-password"></span>
+            </div>
+
+            <div class="field-group">
+              <label for="reg-confirm">Confirm Password <span class="req">*</span></label>
+              <div class="password-wrap">
+                <input
+                  type="password"
+                  id="reg-confirm"
+                  name="confirm_password"
+                  placeholder="Re-enter password"
+                  autocomplete="new-password"
+                  required
+                />
+                <button
+                  type="button"
+                  class="pw-toggle-btn"
+                  data-toggle-pw="reg-confirm"
+                  aria-label="Show confirm password"
+                  title="Show / Hide Password"
+                >
+                  <span class="eye-icon"></span>
+                  <span class="pw-toggle-label">Show</span>
+                </button>
+              </div>
+              <span class="field-err" id="err-reg-confirm"></span>
+            </div>
+          </div>
+
+          <button type="submit" id="register-submit-btn" class="btn btn-accent btn-block">
+            Register &amp; Enter Campus Portal
+          </button>
+
+          <p class="auth-switch-hint">
+            Already have an account?
+            <button type="button" class="link-btn" data-switch-auth="login">Back to Login &rarr;</button>
+          </p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="app-view" class="app-shell hidden">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Toggle Menu">&#9776;</button>
+        <div class="topbar-brand">
+          <div class="brand-mini-badge">SISTec GN</div>
+          <div>
+            <strong>NavSphere Campus Portal</strong>
+            <small>Gandhi Nagar, Bhopal &bull; <span class="db-pill">DB Connected</span></small>
+          </div>
+        </div>
+      </div>
+
+      <form id="global-search-form" class="topbar-search">
+        <input
+          type="search"
+          id="global-search-input"
+          placeholder="Search rooms (G-101, F-202), faculty cabins, BH-105, Mess..."
+          aria-label="Global campus search"
+        />
+        <button type="submit" class="btn btn-primary btn-sm">Search</button>
+      </form>
+
+      <div class="topbar-right">
+        <button type="button" id="open-add-member-btn" class="btn btn-outline btn-sm">
+          + Register New Member
+        </button>
+        <div class="user-badge" id="topbar-user-badge">
+          <div class="user-avatar" id="topbar-avatar">U</div>
+          <div class="user-meta">
+            <strong id="topbar-user-name">User</strong>
+            <small id="topbar-user-role">Student</small>
+          </div>
+        </div>
+        <button type="button" id="logout-btn" class="btn btn-danger-outline btn-sm">Logout</button>
+      </div>
+    </header>
+
+    <div class="workspace-body">
+      <!-- Sidebar Navigation -->
+      <aside id="sidebar" class="sidebar">
+        <nav class="nav-list" aria-label="Main Navigation">
+          <button type="button" class="nav-item active" data-page="dashboard">
+            <span class="nav-ico">&#127968;</span>
+            <span>Dashboard Overview</span>
+          </button>
+          <button type="button" class="nav-item" data-page="map">
+            <span class="nav-ico">&#128506;</span>
+            <span>Interactive Campus Map</span>
+          </button>
+          <button type="button" class="nav-item" data-page="dijkstra">
+            <span class="nav-ico">&#129517;</span>
+            <span>Shortest Path (Dijkstra)</span>
+          </button>
+          <button type="button" class="nav-item" data-page="search">
+            <span class="nav-ico">&#128269;</span>
+            <span>Search Rooms &amp; Cabins</span>
+          </button>
+          <button type="button" class="nav-item" data-page="hostels">
+            <span class="nav-ico">&#128719;</span>
+            <span>Hostel Rooms (Boys &amp; Girls)</span>
+          </button>
+          <button type="button" class="nav-item" data-page="faculty">
+            <span class="nav-ico">&#128104;&#8205;&#127979;</span>
+            <span>Faculty Cabins</span>
+          </button>
+          <button type="button" class="nav-item" data-page="mess">
+            <span class="nav-ico">&#127869;</span>
+            <span>Mess &amp; Facilities</span>
+          </button>
+          <button type="button" class="nav-item" data-page="members">
+            <span class="nav-ico">&#128101;</span>
+            <span>Members &amp; Saved Routes</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer-card">
+          <strong>Dijkstra Engine Ready</strong>
+          <p id="sidebar-graph-info">47 Campus Nodes &bull; Multi-Floor Graph</p>
+          <button type="button" class="btn btn-primary btn-sm btn-block" data-jump-page="dijkstra">
+            Find Shortest Route
+          </button>
+        </div>
+      </aside>
+
+      <!-- Main Page Content -->
+      <main class="main-content">
+        <!-- 1. DASHBOARD PAGE -->
+        <section id="page-dashboard" class="page active">
+          <div class="page-header">
+            <div>
+              <h2>Welcome, <span id="dash-welcome-name">Campus Member</span></h2>
+              <p>Explore every classroom, faculty cabin, hostel room, mess dining wing, and shortest route across SISTec GN.</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn btn-primary" data-jump-page="map">Open Campus Map</button>
+              <button type="button" class="btn btn-accent" data-jump-page="dijkstra">Shortest Route Finder</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Mapped Campus Locations</span>
+              <strong class="kpi-val" id="kpi-locations">0</strong>
+              <small>Classrooms, Labs, Offices &amp; Zones</small>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Faculty &amp; Admin Cabins</span>
+              <strong class="kpi-val" id="kpi-faculty">0</strong>
+              <small>Principal, HODs, Professors &amp; Wardens</small>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Boys Hostel (Block A)</span>
+              <strong class="kpi-val" id="kpi-boys-rooms">0</strong>
+              <small><span id="kpi-boys-beds">0</span> beds available right now</small>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Girls Hostel (Block B)</span>
+              <strong class="kpi-val" id="kpi-girls-rooms">0</strong>
+              <small><span id="kpi-girls-beds">0</span> beds available right now</small>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Registered DB Members</span>
+              <strong class="kpi-val" id="kpi-members">0</strong>
+              <small>Persisted in SQLite database</small>
+            </div>
+          </div>
+
+          <div class="dashboard-split">
+            <div class="panel-card">
+              <div class="card-head">
+                <h3>Quick Campus Jumps</h3>
+                <span>1-Click Navigation</span>
+              </div>
+              <div class="quick-tiles">
+                <button type="button" class="quick-tile" data-jump-page="map" data-map-layer="campus">
+                  <strong>Full Campus Map</strong>
+                  <small>Aerial layout with Gate, Central Ground, Blocks &amp; Hostels</small>
+                </button>
+                <button type="button" class="quick-tile" data-jump-page="map" data-map-layer="acad-a-gf">
+                  <strong>Academic Block A Floors</strong>
+                  <small>Ground (G-101..), 1st (F-201.., Cabins), 2nd (S-301..)</small>
+                </button>
+                <button type="button" class="quick-tile" data-jump-page="hostels" data-hostel-tab="Boys">
+                  <strong>Boys Hostel (55 Rooms)</strong>
+                  <small>BH-101 to BH-318 occupancy &amp; bed allotment</small>
+                </button>
+                <button type="button" class="quick-tile" data-jump-page="hostels" data-hostel-tab="Girls">
+                  <strong>Girls Hostel (55 Rooms)</strong>
+                  <small>GH-101 to GH-318 occupancy &amp; bed allotment</small>
+                </button>
+                <button type="button" class="quick-tile" data-jump-page="faculty">
+                  <strong>Faculty Cabins Directory</strong>
+                  <small>FC-101..106, HODs, Principal, Director &amp; Wardens</small>
+                </button>
+                <button type="button" class="quick-tile" data-jump-page="mess">
+                  <strong>Central Mess &amp; Canteen</strong>
+                  <small>Boys &amp; Girls Dining Wings + Weekly Meal Schedule</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="card-head">
+                <h3>Your Bookmarked Locations</h3>
+                <button type="button" class="btn btn-sm btn-outline" data-jump-page="search">Browse All</button>
+              </div>
+              <div id="dash-bookmarks-list" class="mini-list">
+                <p class="muted">Loading bookmarks...</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. INTERACTIVE CAMPUS MAP PANEL -->
+        <section id="page-map" class="page">
+          <div class="page-header">
+            <div>
+              <h2>SISTec GN Interactive Campus &amp; Floor Map</h2>
+              <p>Click any building, classroom, faculty cabin, hostel block, or mess wing to inspect details or compute a Dijkstra route.</p>
+            </div>
+            <div class="map-toolbar">
+              <label class="inline-select">
+                <span>You Are Here:</span>
+                <select id="map-you-are-here"></select>
+              </label>
+              <button type="button" id="map-zoom-in" class="btn btn-outline btn-sm">+ Zoom</button>
+              <button type="button" id="map-zoom-out" class="btn btn-outline btn-sm">&minus; Zoom</button>
+              <button type="button" id="map-zoom-reset" class="btn btn-outline btn-sm">Reset View</button>
+              <button type="button" id="map-clear-route" class="btn btn-danger-outline btn-sm hidden">Clear Route</button>
+            </div>
+          </div>
+
+          <div class="map-layer-tabs" id="map-layer-tabs">
+            <button type="button" class="layer-tab active" data-layer="campus">Campus Aerial Map</button>
+            <button type="button" class="layer-tab" data-layer="acad-a-gf">Academic Block A &ndash; Ground Floor</button>
+            <button type="button" class="layer-tab" data-layer="acad-a-ff">Academic Block A &ndash; 1st Floor &amp; Cabins</button>
+            <button type="button" class="layer-tab" data-layer="acad-a-sf">Academic Block A &ndash; 2nd Floor</button>
+            <button type="button" class="layer-tab" data-layer="acad-b">Academic Block B &amp; Cabins</button>
+            <button type="button" class="layer-tab" data-layer="labs-lib">Computer Labs &amp; Library</button>
+            <button type="button" class="layer-tab" data-layer="hostel-mess">Hostels (Boys/Girls) &amp; Mess</button>
+            <button type="button" class="layer-tab" data-layer="admin">Admin Block &amp; Sports</button>
+          </div>
+
+          <div class="map-workspace">
+            <div class="map-canvas-card">
+              <div id="map-route-banner" class="map-route-banner hidden"></div>
+              <div id="map-svg-viewport" class="map-svg-viewport">
+                <svg id="campus-svg" viewBox="0 0 1000 720" xmlns="http://www.w3.org/2000/svg"></svg>
+              </div>
+              <div class="map-legend">
+                <span><i class="leg-dot leg-you"></i> You Are Here</span>
+                <span><i class="leg-dot leg-gate"></i> Main Gate / Entry</span>
+                <span><i class="leg-dot leg-park"></i> Parking</span>
+                <span><i class="leg-dot leg-green"></i> Green / Central Ground</span>
+                <span><i class="leg-dot leg-cabin"></i> Faculty Cabin</span>
+                <span><i class="leg-dot leg-hostel"></i> Hostel / Mess</span>
+                <span><i class="leg-line"></i> Dijkstra Shortest Path</span>
+              </div>
+            </div>
+
+            <aside id="map-inspector" class="map-inspector">
+              <div class="inspector-empty">
+                <div class="inspector-badge">Inspector</div>
+                <h3>Select Any Room or Building</h3>
+                <p>Click on any room, faculty cabin, hostel block, mess dining wing, lab, or office on the map to view full metadata, timings, occupant details, and shortest-path navigation.</p>
+                <div class="inspector-quick-list" id="inspector-quick-list"></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 3. SHORTEST DISTANCE FINDER (DIJKSTRA'S ALGORITHM) -->
+        <section id="page-dijkstra" class="page">
+          <div class="page-header">
+            <div>
+              <h2>Shortest Distance Finder (Dijkstra&apos;s Algorithm)</h2>
+              <p>Compute weighted shortest walking paths across outdoor walkways, classrooms, faculty cabins, mess, and all 110 hostel rooms.</p>
+            </div>
+          </div>
+
+          <div class="dijkstra-layout">
+            <div class="panel-card dijkstra-controls">
+              <h3>Configure Route</h3>
+              <form id="dijkstra-form">
+                <div class="field-group">
+                  <label for="dj-from">Starting Point <span class="req">*</span></label>
+                  <select id="dj-from" required></select>
+                </div>
+
+                <div class="swap-row">
+                  <button type="button" id="dj-swap-btn" class="btn btn-outline btn-sm">&#8645; Swap Start &amp; Destination</button>
+                </div>
+
+                <div class="field-group">
+                  <label for="dj-to">Destination <span class="req">*</span></label>
+                  <select id="dj-to" required></select>
+                </div>
+
+                <label class="checkbox-row">
+                  <input type="checkbox" id="dj-avoid-stairs" />
+                  <span>Prefer Accessible Route (Use Lift / Avoid Stairs where available)</span>
+                </label>
+
+                <div class="dijkstra-actions">
+                  <button type="submit" class="btn btn-primary btn-block">Compute Shortest Path</button>
+                  <button type="button" id="dj-save-route-btn" class="btn btn-outline btn-block hidden">
+                    Save Route to Database
+                  </button>
+                  <button type="button" id="dj-show-on-map-btn" class="btn btn-accent btn-block hidden">
+                    Highlight Route on Full Campus Map
+                  </button>
+                </div>
+              </form>
+
+              <div class="preset-routes">
+                <h4>Popular Campus Routes</h4>
+                <div class="preset-chips">
+                  <button type="button" class="chip-btn" data-preset-from="LOC_GATE" data-preset-to="LOC_PRINCIPAL">Gate &rarr; Principal Office</button>
+                  <button type="button" class="chip-btn" data-preset-from="ROOM:BH-205" data-preset-to="LOC_MESS_BOYS">Boys Hostel BH-205 &rarr; Mess</button>
+                  <button type="button" class="chip-btn" data-preset-from="ROOM:GH-302" data-preset-to="LOC_LAB1">Girls Hostel GH-302 &rarr; Lab-1</button>
+                  <button type="button" class="chip-btn" data-preset-from="LOC_PARKING" data-preset-to="LOC_FC101">Parking &rarr; Cabin FC-101</button>
+                  <button type="button" class="chip-btn" data-preset-from="LOC_LIBRARY" data-preset-to="LOC_B_TP">Library &rarr; T&amp;P Cell</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="dijkstra-results">
+              <div id="dj-summary-card" class="panel-card">
+                <div class="dj-placeholder">
+                  <h3>Ready to Calculate Shortest Path</h3>
+                  <p>Select any two campus locations (or specific hostel room numbers like <code>BH-104</code> or <code>GH-212</code>) and click <strong>Compute Shortest Path</strong>.</p>
+                </div>
+              </div>
+
+              <div class="panel-card">
+                <div class="card-head">
+                  <h3>Visual Route Preview</h3>
+                  <span id="dj-preview-tag">Campus Graph</span>
+                </div>
+                <div class="dj-preview-wrap">
+                  <svg id="dj-preview-svg" viewBox="0 0 1000 720" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+              </div>
+
+              <div class="panel-card" id="dj-trace-card">
+                <div class="card-head">
+                  <h3>Dijkstra Algorithm Execution Trace (Priority Queue)</h3>
+                  <span id="dj-trace-count">0 steps</span>
+                </div>
+                <div id="dj-trace-body" class="trace-table-wrap">
+                  <p class="muted">Run a route search to inspect settled nodes and edge relaxations.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. SEARCH PAGE -->
+        <section id="page-search" class="page">
+          <div class="page-header">
+            <div>
+              <h2>Search Rooms, Faculty Cabins, Hostels &amp; Mess</h2>
+              <p>Live SQLite directory search across every block, floor, lab, faculty cabin, and all 110 hostel rooms.</p>
+            </div>
+          </div>
+
+          <div class="panel-card search-controls-card">
+            <div class="search-bar-row">
+              <input
+                type="search"
+                id="search-page-input"
+                placeholder="Type room code (G-101, F-202, S-301, BH-205, GH-112), faculty name, lab, or mess..."
+              />
+              <select id="search-building-filter">
+                <option value="All">All Buildings</option>
+                <option value="Academic Block A">Academic Block A</option>
+                <option value="Academic Block B">Academic Block B</option>
+                <option value="Computer Labs Block">Computer Labs Block</option>
+                <option value="Library Block">Library Block</option>
+                <option value="Administrative Block">Administrative Block</option>
+                <option value="Mess Complex">Mess Complex</option>
+                <option value="Canteen">Canteen</option>
+                <option value="Hostel Block A (Boys)">Hostel Block A (Boys)</option>
+                <option value="Hostel Block B (Girls)">Hostel Block B (Girls)</option>
+              </select>
+              <select id="search-floor-filter">
+                <option value="All">All Floors</option>
+                <option value="Ground">Ground (Outdoor)</option>
+                <option value="Ground Floor">Ground Floor</option>
+                <option value="First Floor">First Floor</option>
+                <option value="Second Floor">Second Floor</option>
+              </select>
+            </div>
+
+            <div class="category-chips" id="search-category-chips">
+              <button type="button" class="cat-chip active" data-cat="All">All Locations</button>
+              <button type="button" class="cat-chip" data-cat="Classrooms">Classrooms</button>
+              <button type="button" class="cat-chip" data-cat="Faculty Cabins">Faculty Cabins</button>
+              <button type="button" class="cat-chip" data-cat="Labs">Labs</button>
+              <button type="button" class="cat-chip" data-cat="Offices & Admin">Offices &amp; Admin</button>
+              <button type="button" class="cat-chip" data-cat="Library & Halls">Library &amp; Halls</button>
+              <button type="button" class="cat-chip" data-cat="Mess & Canteen">Mess &amp; Canteen</button>
+              <button type="button" class="cat-chip" data-cat="Hostel Rooms">All 110 Hostel Rooms</button>
+              <button type="button" class="cat-chip" data-cat="Amenities">Gate, Parking &amp; Sports</button>
+            </div>
+          </div>
+
+          <div class="search-meta-bar">
+            <span id="search-result-count">Loading directory...</span>
+          </div>
+
+          <div id="search-results-grid" class="cards-grid"></div>
+        </section>
+
+        <!-- 5. HOSTEL ROOMS PAGE (BOYS & GIRLS SEPARATE - 55 ROOMS EACH) -->
+        <section id="page-hostels" class="page">
+          <div class="page-header">
+            <div>
+              <h2>SISTec GN Hostels &mdash; Boys &amp; Girls Separate Directory</h2>
+              <p>55 rooms in Boys Hostel (Block A) and 55 rooms in Girls Hostel (Block B) &mdash; 110 rooms total with live bed allotment in SQLite.</p>
+            </div>
+            <div class="hostel-wing-switch">
+              <button type="button" class="wing-btn active" data-hostel-wing="Boys">
+                Boys Hostel (Block A &bull; 55 Rooms)
+              </button>
+              <button type="button" class="wing-btn" data-hostel-wing="Girls">
+                Girls Hostel (Block B &bull; 55 Rooms)
+              </button>
+            </div>
+          </div>
+
+          <div class="kpi-grid hostel-kpis" id="hostel-kpis"></div>
+
+          <div class="panel-card hostel-filters">
+            <input type="search" id="hostel-search-input" placeholder="Search room no. (e.g. BH-205, GH-310) or student name..." />
+            <select id="hostel-floor-filter">
+              <option value="All">All Floors (101&ndash;318)</option>
+              <option value="Ground Floor">Ground Floor (101&ndash;118)</option>
+              <option value="First Floor">First Floor (201&ndash;219)</option>
+              <option value="Second Floor">Second Floor (301&ndash;318)</option>
+            </select>
+            <select id="hostel-status-filter">
+              <option value="All">All Statuses</option>
+              <option value="Available">Available</option>
+              <option value="Partially Occupied">Partially Occupied</option>
+              <option value="Occupied">Occupied (Full)</option>
+              <option value="Maintenance">Maintenance</option>
+            </select>
+            <select id="hostel-cat-filter">
+              <option value="All">All Room Types</option>
+              <option value="Single AC">Single AC</option>
+              <option value="Double Sharing">Double Sharing</option>
+              <option value="Triple Sharing">Triple Sharing</option>
+            </select>
+          </div>
+
+          <div id="hostel-rooms-grid" class="hostel-rooms-grid"></div>
+        </section>
+
+        <!-- 6. FACULTY CABINS PAGE -->
+        <section id="page-faculty" class="page">
+          <div class="page-header">
+            <div>
+              <h2>Faculty, HOD &amp; Executive Cabins</h2>
+              <p>Find exact building, floor, cabin code, office hours, and shortest walking directions to any faculty member.</p>
+            </div>
+          </div>
+
+          <div class="panel-card hostel-filters">
+            <input type="search" id="faculty-search-input" placeholder="Search faculty name, cabin (FC-101, B-FC-02), or subject..." />
+            <select id="faculty-dept-filter">
+              <option value="All">All Departments</option>
+              <option value="Administration">Administration</option>
+              <option value="CSE">CSE</option>
+              <option value="CSE-AIML">CSE-AIML</option>
+              <option value="ECE">ECE</option>
+              <option value="ME">ME</option>
+              <option value="CE">CE</option>
+              <option value="Applied Sciences">Applied Sciences</option>
+              <option value="T&P Cell">T&amp;P Cell</option>
+              <option value="IT Infrastructure">IT Infrastructure</option>
+              <option value="Library">Library</option>
+              <option value="Hostel">Hostel</option>
+              <option value="Mess">Mess</option>
+            </select>
+          </div>
+
+          <div id="faculty-grid" class="cards-grid"></div>
+        </section>
+
+        <!-- 7. MESS & FACILITIES PAGE -->
+        <section id="page-mess" class="page">
+          <div class="page-header">
+            <div>
+              <h2>Central Student Mess, Canteen &amp; Campus Facilities</h2>
+              <p>Separate Boys &amp; Girls dining wings inside Central Mess Complex, daily meal timings, weekly menu, and campus services.</p>
+            </div>
+          </div>
+
+          <div id="mess-facilities-grid" class="cards-grid"></div>
+
+          <div class="panel-card mess-table-card">
+            <div class="card-head">
+              <h3>Weekly Hostel Mess Menu &amp; Timings</h3>
+              <span>Boys &amp; Girls Dining Wings</span>
+            </div>
+            <div class="table-scroll">
+              <table id="mess-schedule-table" class="data-table">
+                <thead>
+                  <tr>
+                    <th>Meal</th>
+                    <th>Timings</th>
+                    <th>Monday</th>
+                    <th>Tuesday</th>
+                    <th>Wednesday</th>
+                    <th>Thursday</th>
+                    <th>Friday</th>
+                    <th>Saturday</th>
+                    <th>Sunday</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. MEMBERS & SAVED ROUTES PAGE -->
+        <section id="page-members" class="page">
+          <div class="page-header">
+            <div>
+              <h2>Registered Members &amp; Saved Dijkstra Routes</h2>
+              <p>Live view of all members stored in SQLite plus your personal saved shortest paths.</p>
+            </div>
+            <button type="button" id="members-page-add-btn" class="btn btn-primary">+ Register New Member</button>
+          </div>
+
+          <div class="dashboard-split">
+            <div class="panel-card">
+              <div class="card-head">
+                <h3>Your Saved Routes</h3>
+                <span id="saved-routes-count">0 saved</span>
+              </div>
+              <div id="saved-routes-list" class="mini-list"></div>
+            </div>
+
+            <div class="panel-card">
+              <div class="card-head">
+                <h3>Registered Campus Members (SQLite)</h3>
+                <span id="members-count-badge">0 members</span>
+              </div>
+              <div class="table-scroll">
+                <table id="members-table" class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>ID</th>
+                      <th>Role</th>
+                      <th>Department</th>
+                      <th>Email</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: HOSTEL ROOM DETAIL & ALLOTMENT ==================== -->
+  <div id="hostel-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="hostel-modal-title">
+    <div class="modal-backdrop" data-close-modal="hostel-modal"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="hostel-modal-title">Room Details</h3>
+        <button type="button" class="icon-btn" data-close-modal="hostel-modal">&times;</button>
+      </div>
+      <div id="hostel-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: REGISTER NEW MEMBER (WHILE LOGGED IN) ==================== -->
+  <div id="add-member-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="add-member-title">
+    <div class="modal-backdrop" data-close-modal="add-member-modal"></div>
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="add-member-title">Register New Campus Member</h3>
+        <button type="button" class="icon-btn" data-close-modal="add-member-modal">&times;</button>
+      </div>
+      <form id="add-member-form" class="modal-body auth-form" novalidate>
+        <input type="hidden" id="m-edit-id" value="" />
+        <div id="add-member-error" class="form-alert hidden" role="alert"></div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="m-name">Full Name <span class="req">*</span></label>
+            <input type="text" id="m-name" required placeholder="e.g. Riya Patel" />
+            <span class="field-err" id="err-m-name"></span>
+          </div>
+          <div class="field-group">
+            <label for="m-college-id">Enrollment / Employee ID <span class="req">*</span></label>
+            <input type="text" id="m-college-id" required placeholder="e.g. 0187CS241055" />
+            <span class="field-err" id="err-m-college-id"></span>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="m-email">Email Address <span class="req">*</span></label>
+            <input type="email" id="m-email" required placeholder="member@sistecgn.ac.in" />
+            <span class="field-err" id="err-m-email"></span>
+          </div>
+          <div class="field-group">
+            <label for="m-phone">10-Digit Mobile <span class="req">*</span></label>
+            <input type="tel" id="m-phone" required placeholder="9876543210" maxlength="14" />
+            <span class="field-err" id="err-m-phone"></span>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="m-role">Role <span class="req">*</span></label>
+            <select id="m-role" required>
+              <option value="">-- Select Role --</option>
+              <option value="Student">Student</option>
+              <option value="Faculty">Faculty</option>
+              <option value="Staff">Staff</option>
+              <option value="Admin">Admin</option>
+              <option value="Visitor">Visitor</option>
+            </select>
+            <span class="field-err" id="err-m-role"></span>
+          </div>
+          <div class="field-group">
+            <label for="m-dept">Department <span class="req">*</span></label>
+            <select id="m-dept" required>
+              <option value="">-- Select Department --</option>
+              <option value="CSE">CSE</option>
+              <option value="CSE-AIML">CSE-AIML</option>
+              <option value="CSE-DS">CSE-DS</option>
+              <option value="ECE">ECE</option>
+              <option value="ME">ME</option>
+              <option value="CE">CE</option>
+              <option value="Administration">Administration</option>
+              <option value="Hostel/Mess">Hostel &amp; Mess</option>
+              <option value="Visitor">Visitor</option>
+            </select>
+            <span class="field-err" id="err-m-dept"></span>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="m-password">Password (min 6 chars) <span class="req">*</span></label>
+            <div class="password-wrap">
+              <input type="password" id="m-password" required placeholder="Set initial password" />
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="m-password" aria-label="Show password">
+                <span class="eye-icon"></span>
+                <span class="pw-toggle-label">Show</span>
+              </button>
+            </div>
+            <span class="field-err" id="err-m-password"></span>
+          </div>
+          <div class="field-group">
+            <label for="m-confirm">Confirm Password <span class="req">*</span></label>
+            <div class="password-wrap">
+              <input type="password" id="m-confirm" required placeholder="Confirm password" />
+              <button type="button" class="pw-toggle-btn" data-toggle-pw="m-confirm" aria-label="Show confirm password">
+                <span class="eye-icon"></span>
+                <span class="pw-toggle-label">Show</span>
+              </button>
+            </div>
+            <span class="field-err" id="err-m-confirm"></span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="add-member-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Member to Database</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT FACULTY CABIN ==================== -->
+  <div id="edit-cabin-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-cabin-title">
+    <div class="modal-backdrop" data-close-modal="edit-cabin-modal"></div>
+    <div class="modal-card modal-lg">
+      <div class="modal-head">
+        <h3 id="edit-cabin-title">Edit Faculty Cabin</h3>
+        <button type="button" class="icon-btn" data-close-modal="edit-cabin-modal">&times;</button>
+      </div>
+      <form id="edit-cabin-form" class="modal-body auth-form" novalidate>
+        <input type="hidden" id="c-edit-id" value="" />
+        <div id="edit-cabin-error" class="form-alert hidden" role="alert"></div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="c-name">Member Name</label>
+            <input type="text" id="c-name" required />
+          </div>
+          <div class="field-group">
+            <label for="c-cabin-id">Cabin ID</label>
+            <input type="text" id="c-cabin-id" required />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="c-designation">Designation</label>
+            <input type="text" id="c-designation" required />
+          </div>
+          <div class="field-group">
+            <label for="c-department">Department</label>
+            <input type="text" id="c-department" required />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="c-email">Email</label>
+            <input type="email" id="c-email" required />
+          </div>
+          <div class="field-group">
+            <label for="c-extension">Extension</label>
+            <input type="text" id="c-extension" required />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label for="c-hours">Visiting Hours</label>
+            <input type="text" id="c-hours" required />
+          </div>
+          <div class="field-group">
+            <label for="c-status">Status</label>
+            <select id="c-status" required>
+              <option value="Available">Available</option>
+              <option value="In Lecture">In Lecture</option>
+              <option value="In Meeting">In Meeting</option>
+              <option value="In Lab">In Lab</option>
+              <option value="Unavailable">Unavailable</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-group">
+          <label for="c-specialization">Specialization</label>
+          <input type="text" id="c-specialization" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" data-close-modal="edit-cabin-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Cabin Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/campus-map.js"></script>
+  <script src="/js/dijkstra-ui.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+# Zero external third-party packages required.
+# Runs entirely on Python 3.8+ standard library (http.server, sqlite3, hashlib, heapq).
